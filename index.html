@@ -65,12 +65,12 @@ button.go{background:var(--red);color:#2a0502}button:disabled{opacity:.4;cursor:
 
 <style>
 #game{max-width:1080px;margin:auto;padding:8px;display:grid;gap:8px;justify-items:center}
-#bar{width:100%;display:flex;gap:8px;align-items:center}#bar h1{font-size:22px}#bar .ver{font-size:13px}
-#bar button{min-height:44px;padding:4px 12px;font-size:14px}
+#bar{width:100%;display:flex;gap:8px;align-items:center}#bar h1{font-size:clamp(17px,5.4vw,22px);white-space:nowrap}#bar .ver{font-size:clamp(11.5px,3.4vw,13px);white-space:nowrap;margin-top:2px}
+#bar button{min-height:44px;padding:4px clamp(8px,2.6vw,12px);font-size:14px}
 #who{width:100%;display:flex;gap:6px}
 .chip{flex:1;display:flex;align-items:center;justify-content:center;gap:4px;border-radius:12px;background:var(--deep);padding:3px;font-size:13px;font-weight:700;border:2px solid transparent}
 .chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.chip svg{width:30px;height:30px;flex:none}.chip.on{border-color:var(--lux)}
-#board{display:block;width:100%;max-width:min(94vw,calc(100vh - 340px),660px);min-width:min(94vw,340px);height:auto;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+#board{display:block;width:100%;max-width:min(94vw,calc(100vh - 330px),660px);min-width:min(94vw,270px);height:auto;touch-action:manipulation;user-select:none;-webkit-user-select:none}
 #board [data-c]{cursor:pointer}
 #panel{width:100%;max-width:660px;display:grid;gap:8px}
 #hint{min-height:48px;margin:0;font-weight:700;line-height:1.35}
@@ -250,7 +250,7 @@ function critPos(p,i){
   const same=S.pl.filter(q=>q.pos===p.pos),[x,y]=XY(p.pos),k=same.indexOf(p);
   return same.length>1?[x+30+40*(k%2),y+30+40*(k>>1),.66]:[x+50,y+50,.88]}
 function draw(){
-  if(!S)return;const me=P(),human=me.kind==='h'&&!busy&&S.phase!=='over'&&(!net||up()&&net.synced);$('rtag').textContent=net?' · Sala '+net.room:'';
+  if(!S)return;const me=P(),human=me.kind==='h'&&!busy&&S.phase!=='over'&&(!net||up()&&net.synced);$('rtag').textContent=net?' · '+net.room:'';
   $('tiles').innerHTML=S.B.map((b,c)=>{if(!b&&!(gh&&gh.c===c))return'';const[x,y]=XY(c);
     const m=gh&&gh.c===c?MASK[me.hand[sel]][gh.rs[gh.k]]:ro&&ro.c===c?MASK[b.t][ro.r]:mk(S.B,c);return`<g transform="translate(${x} ${y})">${tile(m)}</g>`}).join('');
   let M='',H='';const box=(c,col,f=0,w=8)=>{const[x,y]=XY(c);return`<rect class="${f?'pulse':''}" x="${x+5}" y="${y+5}" width="90" height="90" rx="10" fill="${f?col:'none'}" fill-opacity=".45" stroke="${col}" stroke-width="${w}"/>`};
@@ -276,7 +276,7 @@ function draw(){
 }
 function text(human,me){
   const b=[],add=(t,f,go)=>b.push([t,f,go]);let h='';
-  if(!human){h=net&&!(up()&&net.synced)?'Reconectando con la sala…':S.phase==='over'?'Fin de la partida.':line();if(net&&S.phase==='over')add('Ver resultado',()=>over(),1)}
+  if(!human){h=net&&!(up()&&net.synced)?'Reconectando con la sala…':S.phase==='over'?'Fin de la partida.':net&&me.kind==='r'&&!here(net.R.seats[me.seat].id)?`${label(me.seat)} perdió la señal. Si no vuelve en 2 minutos, la máquina toma su lugar.`:line();if(net&&S.phase==='over')add('Ver resultado',()=>over(),1)}
   else if(S.phase==='move'){const n=reach(S.B,me.pos,me.seat,2).size;h=n?'Navega: toca una casilla iluminada.':'No hay canal por dónde navegar.';add(n?'Quedarme aquí':'Terminar turno',()=>finish(),!n)}
   else{
     const left=[S.acts&&`${S.acts} ${S.acts>1?'acciones':'acción'}`,S.bp&&'1 ficha extra',S.br&&'1 giro extra'].filter(Boolean).join(' + ');
@@ -416,13 +416,13 @@ function admit(id,name){
   R.seats[i]={k:'p',id,name,old:''};if(S)kinds();put(flash);inGame?draw():drawNet()}
 function tick(){
   if(!net)return;const now=Date.now();if(net.last&&now-net.last>10000&&up()){net.last=now;for(const w of net.ws)w.close();return}net.last=now;
-  if(!up())return;hi();if(!net.synced)return;let R=net.R;const live=R&&R.seats.some(s=>s.k==='p'&&here(s.id));
+  if(!up())return;hi();if(!net.synced)return;let R=net.R;if(S&&!busy&&S.phase!=='over'&&P().kind==='r')draw();const live=R&&R.seats.some(s=>s.k==='p'&&here(s.id));
   if(!live){S=null;net.R={seq:R?R.seq:0,phase:'lobby',lv:cfg.lv,host:ME,seats:[{k:'p',id:ME,name:net.name,old:''},...[1,2,3].map(()=>({k:'n',id:'',name:'',old:''}))],S:null};put();show('net');drawNet();return}
   if(!here(R.host)){const f=R.seats.find(s=>s.k==='p'&&here(s.id));if(f.id!==ME)return;R.host=ME;put(flash);if(S&&!busy&&P().kind==='m')go()}
   if(seatOf(ME)<0){send({t:'join',id:ME,name:net.name});status();return}
   if(R.host!==ME)return;let ch=false;
   R.seats.forEach((s,i)=>{if(s.k!=='p'||s.id===ME||here(s.id))return;const t=net.away[s.id]??=now;
-    if(net.gone.has(s.id)||now-t>(R.phase==='game'?35000:12000)){R.seats[i]={k:R.phase==='game'?'m':'n',id:'',name:'',old:s.id};delete net.away[s.id];ch=true}});
+    if(net.gone.has(s.id)||now-t>(R.phase==='game'?120000:12000)){R.seats[i]={k:R.phase==='game'?'m':'n',id:'',name:'',old:s.id};delete net.away[s.id];ch=true}});
   for(const id in net.away)if(here(id))delete net.away[id];
   if(ch){if(S)kinds();put(flash);R.phase==='lobby'?drawNet():S.phase!=='over'&&!busy&&P().kind==='m'?go():draw()}
 }
